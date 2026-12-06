@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Platform Manager | Railway Platform Management System</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||'dark'}catch(e){}</script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap');
+:root{color-scheme:dark;--ink:#10223f;--text:#e6ecf8;--card:#141d31;--blue:#2b62e0;--yellow:#ffc20e;--green:#17a56b;--red:#e5483f;--bg:#0b1220;--line:#2a3956;--mute:#9aa7c2;--hdr:#102a6b;--hint:#3a3010;--hint2:#16305f;--well:#0d1527;--board:#080e1b}
+:root[data-theme=light]{color-scheme:light;--text:#10223f;--card:#fff;--blue:#1747b8;--bg:#f1f4f9;--line:#d5dce8;--mute:#5b6781;--red:#d93a35;--hdr:#1747b8;--hint:#fff7d6;--hint2:#dce8ff;--well:#f1f4f9;--board:#10223f}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 Barlow,Arial,sans-serif;background:var(--bg);color:var(--text);transition:background .3s,color .3s}
+button,input{font:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+h1,h2,.num{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;margin:0}
+header{background:var(--hdr);color:#fff;position:sticky;top:0;z-index:5;box-shadow:0 2px 12px #10223f33}
+.top{max-width:1180px;margin:auto;padding:10px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px}
+h1{font-size:26px;flex:1;min-width:200px}
+h1 small{display:block;font:500 14px Barlow,sans-serif;opacity:.8}
+#sname{font:inherit;color:#fff;background:transparent;border:0;border-bottom:2px dashed #ffffff66;width:100%;max-width:360px;padding:0}
+#sname:focus{border-bottom-style:solid;outline:none}
+.clockbox{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#clock{font-size:44px;line-height:1;color:var(--yellow);min-width:100px;text-align:center}
+#play{background:var(--yellow);color:var(--ink);border:0;border-radius:24px;padding:8px 18px;font-weight:600;cursor:pointer;transition:transform .15s}
+#play:hover{transform:scale(1.06)}
+#theme,#live{background:transparent;color:#fff;border:2px solid #fff;border-radius:24px;padding:6px 16px;font-weight:600;cursor:pointer;transition:background .2s,color .2s}
+#theme:hover,#live:hover{background:#fff;color:var(--ink)}
+#live.on::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#6fe3a5;margin-right:7px;animation:pulse 1.4s infinite}
+.link{margin-top:12px;border:1px solid var(--text);background:transparent;color:var(--text);border-radius:14px;padding:3px 12px;cursor:pointer}
+#scrub{width:200px;accent-color:var(--yellow)}
+main{max-width:1180px;margin:20px auto;padding:0 20px 40px;display:grid;grid-template-columns:1fr 320px;gap:20px}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{transition:background .3s;background:var(--card);border-radius:14px;padding:18px;box-shadow:0 1px 3px #10223f1a;margin-bottom:20px}
+h2{font-size:22px;margin-bottom:6px}
+#hint{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--hint);transition:background .3s}
+#hint.picking{background:var(--hint2)}
+#hint button{margin-left:6px;border:1px solid var(--text);background:transparent;color:var(--text);border-radius:14px;padding:1px 10px;cursor:pointer}
+.axis{display:grid;grid-template-columns:64px 1fr;font-size:12px;color:var(--mute)}
+.axis div{display:flex;justify-content:space-between}
+#lanes{position:relative}
+.lane{display:grid;grid-template-columns:64px 1fr;align-items:center;margin-top:6px;border-radius:8px;cursor:pointer;transition:background .25s,box-shadow .25s}
+.plabel{display:flex;align-items:center;gap:8px;padding-left:6px}
+.plabel b{font:700 22px 'Barlow Condensed',sans-serif}
+.plabel i{width:10px;height:10px;border-radius:50%;background:var(--green);transition:background .4s}
+.plabel i.busy{background:var(--red);animation:pulse 1.4s infinite}
+.track{position:relative;overflow:hidden;height:38px;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px calc(100% / var(--n,3))),var(--well);border-radius:6px}
+.lane.ok{background:rgba(23,165,107,.2);box-shadow:inset 0 0 0 2px var(--green)}
+.lane.bad{background:rgba(229,72,63,.2);box-shadow:inset 0 0 0 2px var(--red);cursor:not-allowed}
+.lane.shake{animation:shake .4s}
+.blk{position:absolute;top:4px;height:30px;border:0;border-radius:6px;background:var(--blue);color:#fff;font-size:12px;font-weight:600;overflow:hidden;white-space:nowrap;cursor:pointer;animation:pop .5s both;transition:filter .2s,transform .2s,box-shadow .2s,left .35s linear,width .35s linear}
+.blk:hover{filter:brightness(1.2);transform:translateY(-2px)}
+.blk.live{background:var(--green)}
+.blk.sel{box-shadow:0 0 0 3px var(--yellow);transform:translateY(-2px)}
+.nowline{position:absolute;top:0;bottom:0;width:2px;background:var(--red);left:calc(64px + (100% - 64px) * var(--p,0));transition:left .3s linear;pointer-events:none}
+.nowline::before{content:'now';position:absolute;bottom:-18px;left:-12px;font-size:11px;color:var(--red);font-weight:600}
+#tray{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--blue);background:transparent;color:var(--text);border-radius:20px;padding:4px 12px;cursor:pointer;transition:all .2s;text-align:left}
+.chip:hover{background:var(--blue);color:#fff;transform:translateY(-2px)}
+.chip.sel{background:var(--yellow);border-color:var(--yellow);color:var(--ink)}
+.empty{color:var(--mute);margin:0}
+
+form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+form label {
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
+}
+
+form input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--well);
+  color: var(--text);
+}
+
+form .w {
+  grid-column: 1 / -1;
+}
+
+form button {
+  grid-column: 1 / -1;
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--blue);
+  color: #fff;
+  border: 0;
+  border-radius: 10px;
+  padding: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .2s;
+}
+
+form button:hover {
+  background: #4b7cf0;
+}
+
+.boardwrap{background:var(--board);border:1px solid var(--line);color:#fff;border-radius:14px;padding:18px;overflow-x:auto;grid-column:1/-1}
+table{width:100%;border-collapse:collapse}
+th{font-weight:500;color:#9fb0d0;font-size:13px;text-align:left}
+th,td{padding:8px 10px;border-bottom:1px solid #26385a}
+td.pf{font:700 24px 'Barlow Condensed',sans-serif;color:var(--yellow)}
+.badge{display:inline-block;padding:2px 12px;border-radius:14px;font-size:13px;font-weight:600;transition:background .4s}
+.wait{background:#5b6781}.sch{background:#2d4a85}.arr{background:var(--yellow);color:var(--ink);animation:pulse 1.4s infinite}.on{background:var(--green)}.dep{background:#26385a;color:#9fb0d0}
+#toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:9}
+.toast{padding:12px 16px;border-radius:10px;color:#fff;max-width:340px;box-shadow:0 4px 16px #0004;animation:slide .35s}
+.toast.ok{background:var(--green)}.toast.err{background:var(--red)}
+.rule{font-size:14px;color:var(--mute);grid-column:1/-1;text-align:center}
+.vrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.view{font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px}
+select{padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--well);color:var(--text);font:inherit}
+#topsvg svg{width:100%;height:auto;display:block}
+.bld{fill:var(--blue)}.stxt{fill:#fff;font:700 24px 'Barlow Condensed',sans-serif}
+.bridge{fill:var(--line)}.slab{fill:var(--line)}.ptxt{fill:var(--text);font:600 13px Barlow,sans-serif}
+.rail{stroke:var(--mute);stroke-width:2}.sleep{stroke:var(--mute);stroke-width:12;stroke-dasharray:2 10;opacity:.45}
+.tv{transition:transform .35s linear,opacity .35s}.car{fill:var(--blue)}.tv.on .car{fill:var(--green)}.tv.arr .car{fill:var(--yellow)}.tv.bad .car{fill:var(--red)}
+.ttxt{fill:#fff;font:700 14px Barlow,sans-serif}.tv.arr .ttxt{fill:#10223f}
+.conf{margin-top:14px;padding:10px 12px;border-radius:10px}
+.conf.ok{background:rgba(23,165,107,.18)}.conf.bad{background:rgba(229,72,63,.18)}
+.crow{margin-top:6px;font-size:14px}
+.crow button{margin-left:6px;border:1px solid var(--text);background:transparent;color:var(--text);border-radius:14px;padding:1px 10px;cursor:pointer}
+.blk.clashing{background:var(--red);animation:pulse 1.2s infinite}
+@keyframes pop{from{opacity:0;transform:scaleX(.2)}to{opacity:1;transform:none}}
+@keyframes slide{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes pulse{50%{opacity:.45}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="top">
+  <h1><input id="sname" aria-label="Station name" title="Click to rename the station" maxlength="40"><small>Platform Manager, Railway Platform Management System</small></h1>
+  <div class="clockbox">
+    <span id="clock" class="num">06:05</span>
+    <button id="live" aria-pressed="true" aria-label="Sync the station time with the real time">Live</button>
+    <button id="play" aria-label="Play or pause the station clock">Play</button>
+    <button id="theme" aria-label="Switch between light and dark mode">Light mode</button>
+    <input type="range" id="scrub" min="360" max="540" value="365" aria-label="Station time">
+  </div>
+</div></header>
+
+<main>
+  <section class="card">
+    <div class="vrow"><h2>Platforms</h2>
+      <label class="view">View <select id="view" aria-label="Timeline range">
+        <option value="auto">Auto fit</option><option value="full">Full day</option>
+        <option value="am">00:00 to 12:00</option><option value="pm">12:00 to 24:00</option><option value="now">Around station time (±1 h)</option></select></label></div>
+    <p id="hint"></p>
+    <div class="axis"><span></span><div id="axisl"></div></div>
+    <div id="lanes"></div>
+    <div id="conf" class="conf" role="status"></div>
+  </section>
+
+  <aside>
+    <div class="card"><h2>Waiting for a platform</h2><div id="tray"></div>
+      <button id="reset" class="link" type="button">Reset sample trains</button></div>
+    <div class="card">
+      <h2>Add a train</h2>
+      <form id="addForm">
+        <label>Number<input id="fno" required maxlength="6" pattern="[0-9A-Za-z]+"></label>
+        <label>Name<input id="fname" required></label>
+        <label>Arrives<input type="time" id="farr" required></label>
+        <label>Departs<input type="time" id="fdep" required></label>
+        <button type="submit">Add train</button>
+      </form>
+    </div>
+  </aside>
+
+  <section class="card" id="top" style="grid-column:1/-1">
+    <h2>Station top view</h2>
+    <p class="empty">A bird's-eye view of the station. Trains slide in 10 minutes before they arrive and leave after they depart. Red means a conflict.</p>
+    <div id="topsvg"></div>
+  </section>
+
+  <section class="boardwrap">
+    <h2>Station display</h2>
+    <table>
+      <thead><tr><th>Train</th><th>Name</th><th>Platform</th><th>Arrives</th><th>Departs</th><th>Status</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+  <p class="rule">Two trains on one platform clash if their stays overlap or are less than 5 minutes apart.</p>
+</main>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+let START = 360, END = 540;                        // visible timeline window in minutes (set by setWindow)
+const PF = 6, GAP = 5;           // 6 platforms, 5 min gap
+const SAMPLE = [   // [number, name, arrives (min after base), departs, platform]
+  ['12029','Swarna Shatabdi',5,15,1], ['12460','Amritsar Intercity',25,40,2], ['14681','Jalandhar Express',35,50,null],
+  ['12497','Shan-e-Punjab',60,70,1], ['12380','Jallianwala Bagh Exp',65,85,null]
+];
+function makeSample(){   // times are set relative to the station time so the demo always makes sense
+  const base = Math.min(Math.ceil(now/5)*5, 1439-90);
+  return SAMPLE.map(([no,name,a,d,pf]) => ({no, name, arr:hhmm(base+a), dep:hhmm(base+d), pf}));
+}
+const $ = id => document.getElementById(id);
+const m = s => { const [a,b] = s.split(':'); return +a*60 + +b; };
+const A = t => m(t.arr) + (t.delay||0), D = t => m(t.dep) + (t.delay||0);   // times including any delay
+const hhmm = n => String(Math.floor(n/60)).padStart(2,'0') + ':' + String(n%60).padStart(2,'0');
+const pct = n => (n-START)/(END-START)*100;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+let trains = [], now = 365, sel = null, timer = null, confl = [];
+const realNow = () => { const d = new Date(); return d.getHours()*60 + d.getMinutes(); };   // real time of day in minutes
+let live = true; try{ live = localStorage.getItem('live') !== '0'; }catch(e){}
+if(live) now = realNow();
+const badSet = new Set();
+try{ trains = JSON.parse(localStorage.getItem('trains')) || []; }catch(e){}
+if(!trains.length) trains = makeSample();
+const save = () => { try{ localStorage.setItem('trains', JSON.stringify(trains)); }catch(e){} };
+const find = no => trains.find(t => t.no === no);
+
+// Conflict detection: same platform and overlapping stays (plus GAP minutes)
+const clash = (a,b) => A(a) < D(b)+GAP && A(b) < D(a)+GAP;
+const conflict = (t,p) => trains.find(o => o.no !== t.no && o.pf === p && clash(t,o));
+
+function status(t){
+  if(!t.pf) return ['Waiting','wait'];
+  if(now < A(t)-10) return ['Scheduled','sch'];
+  if(now < A(t)) return ['Arriving','arr'];
+  if(now <= D(t)) return ['On platform','on'];
+  return ['Departed','dep'];
+}
+function toast(msg, ok){
+  const d = document.createElement('div');
+  d.className = 'toast ' + (ok ? 'ok' : 'err'); d.textContent = msg;
+  $('toasts').append(d); setTimeout(() => d.remove(), 3500);
+}
+
+// Timeline window: Auto fits all trains (whole hours, multiples of 3 h), or a fixed range
+const VIEWS = {full:[0,24], am:[0,12], pm:[12,24]};
+let mode = 'auto'; try{ mode = localStorage.getItem('view') || 'auto'; }catch(e){}
+if(!(mode === 'auto' || mode === 'now' || VIEWS[mode])) mode = 'auto';
+$('view').value = mode;
+function setMode(v){ mode = v; $('view').value = v; try{ localStorage.setItem('view', v); }catch(e){} }
+function lastMin(){ return mode === 'now' ? 1439 : END; }
+function setWindow(){
+  if(mode === 'now'){            // live window: 1 h before to 1 h after the station time, slides as the clock moves
+    START = Math.min(Math.max(0, now - 60), 1320); END = START + 120;
+    $('scrub').min = 0; $('scrub').max = 1439;
+    return;
+  }
+  if(mode !== 'auto'){ START = VIEWS[mode][0]*60; END = VIEWS[mode][1]*60; }
+  else if(!trains.length){ START = 360; END = 540; }
+  else {
+    const lo = Math.min(...trains.map(A), live ? now : 1440), hi = Math.max(...trains.map(D), live ? now : 0);
+    let s = Math.max(0, Math.floor((lo-30)/60)*60), e = Math.min(1440, Math.ceil((hi+30)/60)*60);
+    const span = Math.max(180, Math.ceil((e-s)/180)*180);
+    s = Math.min(s, 1440-span); START = s; END = s + span;
+  }
+  if(!live) now = Math.min(Math.max(now, START), END);
+  $('scrub').min = START; $('scrub').max = END;
+}
+function renderAxis(){
+  const span = (END-START)/60, n = (mode === 'now' || span % 4 === 0) ? 5 : 4;   // live window: a label every 30 min
+  let h = '';
+  for(let i = 0; i < n; i++) h += `<span>${hhmm(START + i*(END-START)/(n-1))}</span>`;
+  $('axisl').innerHTML = h;
+  $('lanes').style.setProperty('--n', n-1);
+}
+$('view').addEventListener('change', e => { setMode(e.target.value); renderAll(); });
+
+const stationName = () => { try{ return localStorage.getItem('station') || 'Phagwara Junction'; }catch(e){ return 'Phagwara Junction'; } };
+$('sname').value = stationName();
+$('sname').addEventListener('input', e => {
+  try{ localStorage.setItem('station', e.target.value); }catch(_){}
+  const n = $('stn'); if(n) n.textContent = e.target.value || 'Station';
+});
+
+// Every pair of trains on the same platform that clash (this can happen after a delay)
+function conflicts(){
+  const r = [];
+  for(let p = 1; p <= PF; p++){
+    const l = trains.filter(t => t.pf === p).sort((a,b) => A(a)-A(b));
+    for(let i = 0; i < l.length; i++) for(let j = i+1; j < l.length; j++) if(clash(l[i], l[j])) r.push([p, l[i], l[j]]);
+  }
+  return r;
+}
+function renderConf(){
+  confl = conflicts(); badSet.clear();
+  confl.forEach(c => { badSet.add(c[1].no); badSet.add(c[2].no); });
+  const box = $('conf');
+  box.className = 'conf ' + (confl.length ? 'bad' : 'ok');
+  box.innerHTML = confl.length
+    ? `<b>${confl.length} conflict${confl.length > 1 ? 's' : ''} found</b>` + confl.map(([p,a,b], i) =>
+        `<div class="crow">Platform ${p}: ${esc(a.no)} (${hhmm(A(a))} to ${hhmm(D(a))}) overlaps ${esc(b.no)} (${hhmm(A(b))} to ${hhmm(D(b))}).
+         <button data-fix="${i}">Move ${esc(b.no)} to a free platform</button></div>`).join('')
+    : '<b>No conflicts.</b> Every assigned train has a safe gap on its platform.';
+  document.querySelectorAll('.blk').forEach(b => b.classList.toggle('clashing', badSet.has(b.dataset.no)));
+}
+
+// Top view of the station (drawn as SVG): building, footbridge, platforms and tracks
+const rowY = p => 70 + (p-1)*58;
+function renderTop(){
+  let s = `<svg viewBox="0 0 1000 ${100 + PF*58}" role="img" aria-label="Top view of the station">
+    <rect x="300" y="6" width="400" height="46" rx="8" class="bld"/>
+    <text id="stn" x="500" y="38" text-anchor="middle" class="stxt">${esc($('sname').value || 'Station')}</text>
+    <rect x="850" y="52" width="18" height="${PF*58+30}" class="bridge"/>`;
+  for(let p = 1; p <= PF; p++){
+    const y = rowY(p);
+    s += `<rect x="40" y="${y}" width="920" height="22" rx="3" class="slab"/><text x="52" y="${y+16}" class="ptxt">Platform ${p}</text>
+      <line x1="0" x2="1000" y1="${y+30}" y2="${y+30}" class="rail"/><line x1="0" x2="1000" y1="${y+42}" y2="${y+42}" class="rail"/>
+      <line x1="0" x2="1000" y1="${y+36}" y2="${y+36}" class="sleep"/>`;
+  }
+  trains.filter(t => t.pf).forEach(t => {
+    const y = rowY(t.pf);
+    s += `<g class="tv" id="tv-${esc(t.no)}"><rect x="0" y="${y+27}" width="230" height="18" rx="7" class="car"/>
+      <text x="115" y="${y+40}" text-anchor="middle" class="ttxt">${esc(t.no)} ${esc(t.name)}</text></g>`;
+  });
+  $('topsvg').innerHTML = s + '</svg>';
+}
+function moveTrains(){   // slide each train in, hold it at the platform, then slide it out
+  const STOP = 360;
+  trains.forEach(t => {
+    const g = $('tv-' + t.no); if(!g) return;
+    const a = A(t), d = D(t); let x = -260, show = 0;
+    if(now >= a-10 && now < a){ x = -260 + (STOP+260)*(now-(a-10))/10; show = 1; }
+    else if(now >= a && now <= d){ x = STOP; show = 1; }
+    else if(now > d && now <= d+10){ x = STOP + (1000-STOP)*(now-d)/10; show = 1; }
+    g.style.transform = `translateX(${x}px)`; g.style.opacity = show;
+    g.setAttribute('class', 'tv ' + (badSet.has(t.no) ? 'bad' : now < a ? 'arr' : now <= d ? 'on' : 'dep'));
+  });
+}
+
+function renderTracks(){
+  let h = '';
+  for(let p = 1; p <= PF; p++){
+    const bars = trains.filter(t => t.pf === p).map((t,i) =>
+      `<button class="blk" data-no="${esc(t.no)}" style="left:${pct(A(t))}%;width:${pct(D(t))-pct(A(t))}%;animation-delay:${i*70}ms"
+        title="${esc(t.no)} ${esc(t.name)} ${hhmm(A(t))}-${hhmm(D(t))}">${esc(t.no)}</button>`).join('');
+    h += `<div class="lane" data-pf="${p}"><div class="plabel"><b>${p}</b><i id="dot${p}"></i></div><div class="track">${bars}</div></div>`;
+  }
+  $('lanes').innerHTML = h + '<div class="nowline" id="nowline"></div>';
+}
+function renderTray(){
+  const w = trains.filter(t => !t.pf);
+  $('tray').innerHTML = w.map(t => `<button class="chip ${t.no===sel?'sel':''}" data-no="${esc(t.no)}"><b>${esc(t.no)}</b> ${esc(t.name)}<br><small>${t.arr} to ${t.dep}</small></button>`).join('')
+    || '<p class="empty">Every train has a platform.</p>';
+}
+function renderSel(){
+  const t = sel && find(sel);
+  document.querySelectorAll('.lane').forEach(l => {
+    l.classList.remove('ok','bad');
+    if(t) l.classList.add(conflict(t, +l.dataset.pf) ? 'bad' : 'ok');
+  });
+  document.querySelectorAll('.blk').forEach(b => b.classList.toggle('sel', b.dataset.no === sel));
+  const h = $('hint');
+  h.className = t ? 'picking' : '';
+  h.innerHTML = t
+    ? `Now click a platform for <b>${esc(t.no)} ${esc(t.name)}</b> (${hhmm(A(t))} to ${hhmm(D(t))}${t.delay ? ', ' + t.delay + ' min late' : ''}). Green is free, red clashes.
+       ${t.pf ? '<button id="unas">Unassign</button>' : ''}<button data-d="5">Delay +5 min</button>${t.delay ? '<button data-d="0">On time</button>' : ''}<button id="cancel">Cancel</button>`
+    : '<b>Step 1:</b> pick a train from the waiting list or a bar below. <b>Step 2:</b> click the platform you want.';
+}
+function renderBoard(){
+  $('rows').innerHTML = trains.filter(t => mode !== 'now' || (A(t) <= END && D(t) >= START)).sort((a,b) => m(a.arr)-m(b.arr)).map(t => {
+    const [label, cls] = status(t);
+    return `<tr><td>${esc(t.no)}</td><td>${esc(t.name)}</td><td class="pf">${t.pf || '-'}</td><td>${hhmm(A(t))}${t.delay ? ` <small>(+${t.delay})</small>` : ''}</td><td>${hhmm(D(t))}</td><td><span class="badge ${cls}">${label}</span></td></tr>`;
+  }).join('') || '<tr><td colspan="6">No trains in this time frame.</td></tr>';
+}
+function placeBars(){   // keep bars in the right place while the window slides
+  document.querySelectorAll('.blk').forEach(b => { const t = find(b.dataset.no); b.style.left = pct(A(t)) + '%'; b.style.width = (pct(D(t)) - pct(A(t))) + '%'; });
+}
+function tick(){   // runs whenever the station clock changes
+  if(mode === 'now'){ setWindow(); renderAxis(); placeBars(); }
+  $('clock').textContent = hhmm(now); $('scrub').value = now;
+  const pp = (now-START)/(END-START);
+  $('nowline').style.setProperty('--p', Math.min(Math.max(pp, 0), 1)); $('nowline').style.opacity = (pp >= 0 && pp <= 1) ? 1 : 0;
+  document.querySelectorAll('.blk').forEach(b => { const t = find(b.dataset.no); b.classList.toggle('live', now >= A(t) && now <= D(t)); });
+  for(let p = 1; p <= PF; p++)
+    $('dot'+p).className = trains.some(t => t.pf === p && now >= A(t) && now <= D(t)) ? 'busy' : '';
+  renderBoard(); moveTrains();
+}
+function renderAll(){ setWindow(); renderAxis(); renderTracks(); renderTop(); renderTray(); renderSel(); renderConf(); tick(); }
+
+function assign(p){
+  const t = find(sel), lane = document.querySelector(`.lane[data-pf="${p}"]`);
+  const c = conflict(t, p);
+  if(c){
+    lane.classList.add('shake'); setTimeout(() => lane.classList.remove('shake'), 400);
+    return toast(`Platform ${p} is taken by ${c.no} ${c.name} (${hhmm(A(c))} to ${hhmm(D(c))}). Try a green platform.`, false);
+  }
+  t.pf = p; save(); sel = null;
+  toast(`Train ${t.no} assigned to Platform ${p}.`, true);
+  renderAll();
+}
+function choose(no){ sel = (sel === no) ? null : no; renderTray(); renderSel(); }
+
+$('lanes').addEventListener('click', e => {
+  const blk = e.target.closest('.blk'), lane = e.target.closest('.lane');
+  if(blk && (!sel || sel === blk.dataset.no)) return choose(blk.dataset.no);
+  if(lane && sel) assign(+lane.dataset.pf);
+});
+$('tray').addEventListener('click', e => { const c = e.target.closest('.chip'); if(c) choose(c.dataset.no); });
+$('hint').addEventListener('click', e => {
+  if(e.target.id === 'cancel') choose(sel);
+  if(e.target.dataset.d !== undefined){          // delay a train
+    const t = find(sel), d = +e.target.dataset.d;
+    t.delay = d === 0 ? 0 : Math.min(60, (t.delay||0) + d); save(); renderAll();
+    const n = conflicts().length;
+    toast(n ? `Train ${t.no} is ${t.delay} min late and now clashes. See the conflict check under the platforms.`
+            : t.delay ? `Train ${t.no} is ${t.delay} min late. No conflicts.` : `Train ${t.no} is back on time.`, !n);
+  }
+  if(e.target.id === 'unas'){ const t = find(sel); t.pf = null; save(); toast(`Train ${t.no} unassigned.`, true); sel = null; renderAll(); }
+});
+$('addForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = id => $(id).value.trim();
+  const t = {no:v('fno'), name:v('fname'), arr:v('farr'), dep:v('fdep'), pf:null};
+  if(D(t) <= A(t)) return toast('Departure must be after arrival.', false);
+  if(find(t.no)) return toast(`Train ${t.no} already exists.`, false);
+  trains.push(t); save(); e.target.reset(); sel = t.no;
+  if(mode !== 'now' && (A(t) < START || D(t) > END)) setMode('auto');   // new train is outside the view, so fit the view to all trains
+  toast(`Train ${t.no} added. Click a platform to assign it.`, true);
+  renderAll();
+});
+$('conf').addEventListener('click', e => {      // fix a conflict by moving the later train
+  if(e.target.dataset.fix === undefined) return;
+  const b = confl[+e.target.dataset.fix][2];
+  for(let p = 1; p <= PF; p++) if(p !== b.pf && !conflict(b, p)){
+    b.pf = p; save(); sel = null; renderAll();
+    return toast(`Train ${b.no} moved to Platform ${p}. Conflict resolved.`, true);
+  }
+  toast(`No platform is free for ${b.no}. Remove its delay or change its time.`, false);
+});
+function syncLiveBtn(){
+  $('live').classList.toggle('on', live); $('live').setAttribute('aria-pressed', live);
+  $('live').textContent = live ? 'Live' : 'Sync to real time';
+}
+function setLive(v){
+  live = v; try{ localStorage.setItem('live', v ? '1' : '0'); }catch(e){}
+  syncLiveBtn();
+  if(v){
+    if(timer){ clearInterval(timer); timer = null; $('play').textContent = 'Play'; }
+    now = realNow(); renderAll();
+  }
+}
+$('live').addEventListener('click', () => setLive(!live));
+setInterval(() => {                       // follow the real clock while Live is on
+  if(!live) return;
+  const r = realNow(); if(r === now) return;
+  now = r;
+  if(mode === 'auto' && (now < START || now > END)) renderAll(); else tick();
+}, 5000);
+$('reset').addEventListener('click', () => {
+  if(!confirm('Replace all trains with the sample trains?')) return;
+  trains = makeSample(); save(); sel = null; renderAll();
+  toast('Sample trains reset around the station time.', true);
+});
+$('scrub').addEventListener('input', e => { if(live) setLive(false); now = +e.target.value; tick(); });
+$('play').addEventListener('click', () => {
+  if(timer){ clearInterval(timer); timer = null; $('play').textContent = 'Play'; return; }
+  if(live) setLive(false);
+  if(now >= lastMin()) now = mode === 'now' ? 0 : START;
+  $('play').textContent = 'Pause';
+  timer = setInterval(() => {
+    now++; tick();
+    if(now >= lastMin()){ clearInterval(timer); timer = null; $('play').textContent = 'Play'; }
+  }, 350);
+});
+function setTheme(t){
+  document.documentElement.dataset.theme = t;
+  $('theme').textContent = t === 'dark' ? 'Light mode' : 'Dark mode';   // label shows what you will switch to
+  try{ localStorage.setItem('theme', t); }catch(e){}
+}
+$('theme').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+setTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+syncLiveBtn();
+renderAll();
+</script>
+</body>
+</html>
